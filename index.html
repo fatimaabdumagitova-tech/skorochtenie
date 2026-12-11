@@ -2004,7 +2004,7 @@ function riseHTML(id,inner,fs,L,padTop){return '<div class="rsc" id="'+id+'S"><d
 function tempoHTML(id,w){return '<div class="pick spd"><button class="ar" id="'+id+'M" aria-label="Медленнее">−</button><span><b id="'+id+'W">'+w+'</b><small>слов в минуту</small></span><button class="ar" id="'+id+'Pl" aria-label="Быстрее">+</button></div>';}
 
 /* ================= БЕРЁМ В ПЛЕН: крупный текст, поднимается ================= */
-function exCap(){var list=C.cap15,ti=(SV.cpT||0)%list.length,pick=null,KROWS=["ЁЙЦУКЕНГШЩЗХЪ","ФЫВАПРОЛДЖЭ","ЯЧСМИТЬБЮ"],wpm=SV.cpW||30,rise=SV.cpR!==false,phase=0,t0=0,acc=0,cnt=0,res=[],rz=null,FS=62,LH=Math.round(62*1.5);
+function exCap(){var list=C.cap15,ti=(SV.cpT||0)%list.length,pick=null,KROWS=["ЁЙЦУКЕНГШЩЗХЪ","ФЫВАПРОЛДЖЭ","ЯЧСМИТЬБЮ"],wpm=SV.cpW||30,rise=SV.cpR!==false,phase=0,t0=0,acc=0,cnt=0,res=[],rz=null,FS=54,LH=Math.round(54*1.5);
   P.innerHTML='<p class="task">Лови нужную букву, пока текст поднимается!</p>'+pickNav("cp","")+'<div class="qbig" id="cpL" style="text-align:center;font-size:30px"></div>'+
    '<button class="opt" id="cpKb" style="width:100%">⌨ Выбрать другую букву</button>'+
    tempoHTML("cp",wpm)+'<button class="opt" id="cpRise" style="width:100%"></button>'+
@@ -2034,7 +2034,7 @@ function exCap(){var list=C.cap15,ti=(SV.cpT||0)%list.length,pick=null,KROWS=["�
     [].forEach.call(box.querySelectorAll(".lt"),function(s){s.addEventListener("click",function(){tap(s);});});
     rz=Riser($("cpS"),box,[].slice.call(box.querySelectorAll(".lw")),function(){return 1;});rz.setL(LH);rz.wpm=wpm;rz.onEnd=function(){toast("Текст закончился!");stop();};
     if(rise)rz.start();t0=Date.now();every(function(){$("cpT").textContent=fmtS(Date.now()-t0);},200);
-    fb("Лови букву «"+L()+"»!"+(rise?" Текст поднимается — успевай!":" Текст можно листать пальцем или пером."),"n");}
+    fb("Лови «"+L()+"»!"+(rise?" Успевай!":" Листай текст пальцем."),"n");}
   function tap(s){if(phase!==1||s.classList.contains("cap"))return;
     if(s.textContent.toUpperCase()===L()){s.classList.add("cap");cnt++;$("cpC").textContent=cnt;tick();}else{shake(s);bad();}}
   function stop(){if(phase!==1)return;clearT();if(rz)rz.pause();phase=2;$("cpOk").disabled=true;$("cpGo").disabled=false;$("cpKb").disabled=false;$("cpGo").textContent="↺ Ещё раз";
