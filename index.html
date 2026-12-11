@@ -316,6 +316,14 @@ p{margin:0}
 
 .kbWrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}.kbT{font-family:"Rubik",var(--font);font-weight:900;font-size:44px;color:var(--title)}.kbQ{font-size:28px;font-weight:800;color:var(--nav)}.kb{background:#EEF1FF;border:3px solid var(--bd);border-radius:22px;padding:12px 14px}.kb .krow{display:flex;gap:8px;justify-content:center;margin:8px 0}.kb .key{width:68px;height:78px;border-radius:14px;background:#fff;border:3px solid var(--bd);box-shadow:0 5px 0 #C9D0F2;font-family:"Rubik",var(--font);font-weight:900;font-size:40px;color:var(--nav);padding:0}.kb .key.v{background:#FFE3EA;color:#C2203A}.kb .key.on{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 5px 0 #9A1830;transform:translateY(-2px)}.kb .key:disabled{opacity:.28;box-shadow:none}.kb .key:active{transform:translateY(3px)}.kbS{font-size:32px;font-weight:800;color:var(--nav)}.kbS b{color:var(--red);font-size:48px}#cpKb{height:46px;font-size:18px;margin:2px 0;flex:none}
 
+/* узкая панель, широкое рабочее поле */
+#area{width:1246px}#panel{left:1262px;padding:12px;gap:10px}#ex{left:96px;right:22px}#area.paper::after{left:72px}
+#panel .task{font-size:22px;line-height:1.15}#panel .bigbtn{font-size:21px;min-height:56px;padding:6px 10px}#panel .pick b{font-size:20px}#panel .qbig{font-size:25px;padding:10px 12px}
+#panel #fb{font-size:20px}#panel .ans{font-size:21px;min-height:54px;padding:8px 12px}#panel .cnt{font-size:20px;padding:6px 12px}#panel .note{font-size:18px}#panel .timer{font-size:40px}
+#panel .opt{font-size:17px;padding:0 8px}#panel .row2{gap:8px}#panel .row2 .bigbtn{font-size:19px;padding:6px 6px}
+#eyL{grid-template-columns:repeat(3,minmax(0,1fr))!important}#eyL .opt{font-size:13px!important;padding:0 3px!important;white-space:normal;line-height:1.05;min-width:0}
+#panel .pal{grid-template-columns:repeat(3,minmax(0,1fr))}#panel .sw{font-size:11.5px;letter-spacing:-.2px;padding:0 2px;min-width:0;overflow-wrap:normal;hyphens:manual}
+
 .paper.plain{background-image:none!important}
 .paper.plain::after{display:none}
 .k4 .num{background:#4FA3FF;color:#fff;box-shadow:0 5px 0 #1F6FD0}
@@ -746,7 +754,7 @@ function exTug(){var TX=C.tug,ti=(SV.tugT||0)%TX.length,wpm=SV.tugW||C.tugW,R=nu
   function reset(){R&&R.reset();markRun(ws,-1);setGo(false);$("tgL").classList.remove("on");fb("Нажми «Старт» и читай вслух вместе с подсветкой.","n");}
   function load(){clearT();SV.tugT=ti;save();var tx=TX[ti];$("tgName").textContent=(ti+1)+". «"+tx.n+"»";prog(ti,TX.length,[],0);$("pstar").style.display="none";
     X.innerHTML='<div class="rt" id="tgT"><span class="ttl">'+esc(tx.n)+'</span>'+textHTML(tx.t)+'</div>';
-    fitText($("tgT"),46,30,1.6,"top",30,24);ws=[].slice.call(X.querySelectorAll(".wd"));
+    fitText($("tgT"),58,32,1.55,"top",30,24);ws=[].slice.call(X.querySelectorAll(".wd"));
     R=Runner(ws,function(){return wpm;},function(j){markRun(ws,j);},end);reset();}
   function end(){markRun(ws,ws.length);setGo(false);var ms=Date.now()-t0;win();toast("Текст прочитан!");
     fb("Готово! "+ws.length+" "+plural(ws.length,"слово","слова","слов")+" за "+fmtS(ms)+". Хотите быстрее? Нажмите «+» и прочитайте ещё раз.","");$("tgGo").textContent="▶ Ещё раз";}
@@ -816,7 +824,7 @@ function exQuiz(){var QT=C.quiz,ti=(SV.qzT||0)%QT.length,t0=0,ms=0,qi=0,okN=0,fi
     $("qzNext").addEventListener("click",function(){ti=(ti+1)%QT.length;SV.qzT=ti;save();ready();});
     $("qzGo").addEventListener("click",read);paperReset();
     X.innerHTML='<div class="hidecard"><i>📖</i>Текст спрятан.<br>Нажми «Начать читать» — и время пошло!</div>';}
-  function read(){var tx=QT[ti];X.innerHTML='<div class="rt" id="qzT"><span class="ttl">'+esc(tx.n)+'</span>'+textHTML(tx.t)+'</div>';fitText($("qzT"),46,30,1.6,"top",30,24);
+  function read(){var tx=QT[ti];X.innerHTML='<div class="rt" id="qzT"><span class="ttl">'+esc(tx.n)+'</span>'+textHTML(tx.t)+'</div>';fitText($("qzT"),58,32,1.55,"top",30,24);
     ws=[].slice.call(X.querySelectorAll(".wd"));
     P.innerHTML='<p class="task">Читай внимательно! Можно вслух или про себя.</p><div class="timer" id="qzTm">0,0 с</div><button class="bigbtn y" id="qzDone">✔ Прочитал(а)!</button><p id="fb" class="n"></p>';
     t0=Date.now();every(function(){$("qzTm").textContent=fmtS(Date.now()-t0);},100);$("qzDone").addEventListener("click",stop);}
@@ -832,7 +840,7 @@ function exQuiz(){var QT=C.quiz,ti=(SV.qzT||0)%QT.length,t0=0,ms=0,qi=0,okN=0,fi
     if(b.textContent===q[1][0]){[].forEach.call(P.querySelectorAll(".ans"),function(x){x.disabled=true;});b.classList.add("ok");good();res.push(first);if(first)okN++;prog(qi,qs.length,res,okN);
       fb(first?"Верно!":"Верно! В следующий раз читай ещё внимательнее.","");$("next").hidden=false;$("next").textContent=qi+1<qs.length?"Следующий вопрос →":"Посмотреть текст →";fbFit();autoGo();return;}
     b.classList.add("bad");b.disabled=true;bad();first=false;fb("Нет. Вспомни, что было в рассказе.","e");}
-  function review(){var tx=QT[ti];X.innerHTML='<div class="rt" id="qzT"><span class="ttl">'+esc(tx.n)+'</span>'+textHTML(tx.t)+'</div>';fitText($("qzT"),46,30,1.6,"top",30,24);
+  function review(){var tx=QT[ti];X.innerHTML='<div class="rt" id="qzT"><span class="ttl">'+esc(tx.n)+'</span>'+textHTML(tx.t)+'</div>';fitText($("qzT"),58,32,1.55,"top",30,24);
     var wl=[].slice.call(X.querySelectorAll(".wd")),nw=wl.map(function(w){return norm(w.textContent);});
     tx.q.forEach(function(q){if(!q[2])return;var h=wordsOf(q[2]).map(norm);for(var i=0;i+h.length<=nw.length;i++){var ok=true;for(var j=0;j<h.length;j++)if(nw[i+j]!==h[j]){ok=false;break;}
       if(ok){for(var j2=0;j2<h.length;j2++)wl[i+j2].classList.add("hlA");break;}}});
@@ -1645,7 +1653,7 @@ function exGap(){var L=GAP15,ti=(SV.gpT||0)%L.length,shown=false,run=false,t0=0,
     $("gpLv").textContent=["Пропуски: в каждом 3-м слове","Пропуски: в каждом 2-м слове","Пропуски: почти в каждом слове"][lv];
     var html=ws.map(function(o){var w=o.w,s="";for(var j=0;j<w.length;j++){var c=esc(w[j]);if(o.h.indexOf(j)>=0){s+='<span class="gp">'+c+'</span>';nGap++;}else s+=c;}
       return /[а-яёa-z0-9]/i.test(w)?'<span class="wd'+(o.h.length?' gw':'')+'" data-i="'+(i++)+'">'+s+'</span>':s;}).join(" ");
-    X.innerHTML='<div class="rt" id="gpTx"><span class="ttl">'+esc(it.n)+'</span>'+html+'</div>';fitText($("gpTx"),50,32,1.75,"top",28,22);
+    X.innerHTML='<div class="rt" id="gpTx"><span class="ttl">'+esc(it.n)+'</span>'+html+'</div>';fitText($("gpTx"),60,34,1.7,"top",28,22);
     $("gpC").textContent=nGap;
     [].forEach.call(X.querySelectorAll(".gw"),function(w){w.addEventListener("click",function(){[].forEach.call(w.querySelectorAll(".gp"),function(g){g.classList.add("show");});tick();});});
     fb(["Пропусков немного. Читай целыми словами!","Пропусков больше. Помогай себе смыслом предложения.","Пропуски почти в каждом слове. Читай внимательно и догадывайся по смыслу!"][lv]+" Трудное слово можно нажать — буквы появятся.","n");}
