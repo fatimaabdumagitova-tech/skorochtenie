@@ -1650,6 +1650,103 @@ if(STAGE===3){C.rev=REV2;C.tug=TUG2;C.quiz=QZ2;
   C.cap15=[];CAP2.forEach(function(x){x.L.forEach(function(l){C.cap15.push([x.n,x.t,l]);});});
   C.color=C.color.map(function(o){return {n:o.n,img:o.img,t:o.t+(COLX[o.n]?" "+COLX[o.n]:"")};});}
 
+
+/* ================= ПРОЧИТАЙ И РАСКРАСЬ: умная заливка ================= */
+function exColor(){var pi=(SV.clP||0)%C.color.length,si=0,sent=[],cur=CLR[0],cvs,ctx,W,H,lum,col,img,undo=[],TH=150,
+  lab,area,start,list,hosted,BIG=1500,BLOB=9000,DRAG=8000;
+  P.innerHTML='<p class="task">Нажми на цвет (или на слово-цвет в тексте), потом на часть рисунка. Мелкие детали можно закрасить, проведя по ним пером.</p>'+pickNav("cl","")+
+   '<div class="pal" id="clPal">'+CLR.map(function(c,i){var dark=["#1B5E20","#13286B","#7B4A2A","#2A2A2A","#8E3CC8","#1E5BD6","#E53935","#43A047","#C26A2E"].indexOf(c[1])>=0;
+     return '<button class="sw" data-i="'+i+'" style="background:'+c[1]+';color:'+(dark?"#fff":"#1B1460")+'">'+c[0]+'</button>';}).join("")+'</div>'+
+   '<div class="row2"><button class="bigbtn w" id="clU">↶ Отменить</button><button class="bigbtn w" id="clR">🧽 Очистить</button></div><p id="fb" class="n"></p>';
+  bindNav("cl",C.color.length,function(){return pi;},function(v){pi=v;SV.clP=pi;save();load();});
+  [].forEach.call(P.querySelectorAll(".sw"),function(b){b.addEventListener("click",function(){setC(CLR[+b.dataset.i]);});});
+  $("clU").addEventListener("click",function(){var u=undo.pop();if(!u)return;for(var j=u.i.length-1;j>=0;j--)col[u.i[j]]=u.o[j];paint();tick();});
+  $("clR").addEventListener("click",function(){undo=[];col.fill(0xFFFFFF);paint();fb("Рисунок очищен.","n");});
+  function setC(c){cur=c;[].forEach.call(P.querySelectorAll(".sw"),function(b){b.classList.toggle("on",CLR[+b.dataset.i]===c);});fb("Цвет: <b>"+c[0]+"</b>. Нажми на часть рисунка.","n");tick();}
+  function load(){clearT();undo=[];si=0;var it=C.color[pi];$("clN").textContent="«"+it.n+"»";paperReset();AREA.classList.add("plain");X.style.left="16px";X.style.right="16px";
+    sent=sentences(it.t);
+    X.innerHTML='<canvas id="clCv" style="touch-action:none"></canvas><div id="clTx" style="left:760px"><div id="clNav"><button class="ar" id="clSP" aria-label="Предыдущее предложение">◀</button><b id="clSN"></b><button class="ar" id="clSX" aria-label="Следующее предложение">▶</button></div>'+
+      '<div id="clS"></div><button class="bigbtn y" id="clA">📖 Весь текст</button></div><div id="clAll"></div>';
+    $("clSP").addEventListener("click",function(){if(si>0){si--;sShow();}});$("clSX").addEventListener("click",function(){if(si<sent.length-1){si++;sShow();}});
+    $("clA").addEventListener("click",function(){var a=$("clAll");a.innerHTML=cText(it.t)+'<br><button class="close" id="clAc">Закрыть ✓</button>';a.classList.add("on");bindCW(a);a.style.fontSize="42px";for(var f=42;f>20&&a.scrollHeight>a.clientHeight;f--)a.style.fontSize=f+"px";$("clAc").addEventListener("click",function(){a.classList.remove("on");});});
+    var im=new Image();im.onload=function(){W=im.naturalWidth;H=im.naturalHeight;cvs=$("clCv");if(!cvs)return;cvs.width=W;cvs.height=H;var cw=Math.round(640*W/H);cvs.style.width=cw+"px";
+      $("clTx").style.left=(cw+18)+"px";ctx=cvs.getContext("2d");ctx.drawImage(im,0,0);var d=ctx.getImageData(0,0,W,H).data;lum=new Uint8Array(W*H);for(var p=0;p<W*H;p++)lum[p]=d[p*4];
+      col=new Uint32Array(W*H);col.fill(0xFFFFFF);img=ctx.createImageData(W,H);segment();paint();bindPen();};im.src=it.img;
+    sShow();setC(cur);fb("Прочитай первое предложение и раскрась то, о чём в нём говорится.","n");}
+  /* разметка рисунка на области: линии с небольшими разрывами «закрываются», большие области (небо, поляна) делятся по крупным контурам */
+  function segR(dark,r){var N=W*H,D=new Uint8Array(N),offs=[],x,y,p,k;
+    for(var dy=-r;dy<=r;dy++)for(var dx=-r;dx<=r;dx++)if(dx*dx+dy*dy<=r*r+r)offs.push(dx,dy);
+    for(p=0;p<N;p++){if(!dark[p])continue;x=p%W;y=(p-x)/W;for(k=0;k<offs.length;k+=2){var xx=x+offs[k],yy=y+offs[k+1];if(xx>=0&&yy>=0&&xx<W&&yy<H)D[yy*W+xx]=1;}}
+    var L=new Int32Array(N),n=0,st=new Int32Array(N);
+    for(p=0;p<N;p++){if(D[p]||L[p])continue;n++;var sp=0;st[sp++]=p;L[p]=n;
+      while(sp){var q=st[--sp];x=q%W;
+        if(x>0&&!L[q-1]&&!D[q-1]){L[q-1]=n;st[sp++]=q-1;}if(x<W-1&&!L[q+1]&&!D[q+1]){L[q+1]=n;st[sp++]=q+1;}
+        if(q>=W&&!L[q-W]&&!D[q-W]){L[q-W]=n;st[sp++]=q-W;}if(q<N-W&&!L[q+W]&&!D[q+W]){L[q+W]=n;st[sp++]=q+W;}}}
+    grow(L,function(r2){return !dark[r2];});return {L:L,n:n};}
+  function grow(L,ok){var N=W*H,q=new Int32Array(N),qh=0,qt=0,p,x;for(p=0;p<N;p++)if(L[p])q[qt++]=p;
+    while(qh<qt){p=q[qh++];x=p%W;var nb=[x>0?p-1:-1,x<W-1?p+1:-1,p>=W?p-W:-1,p<N-W?p+W:-1];
+      for(var k=0;k<4;k++){var r=nb[k];if(r>=0&&!L[r]&&ok(r,p)){L[r]=L[p];if(qt<N)q[qt++]=r;}}}}
+  function segment(){var N=W*H,dark=new Uint8Array(N),p,l;for(p=0;p<N;p++)dark[p]=lum[p]<TH?1:0;
+    var s1=segR(dark,1),L1=s1.L,a1=new Int32Array(s1.n+1);for(p=0;p<N;p++)a1[L1[p]]++;
+    var huge=new Uint8Array(s1.n+1),any=false;for(l=1;l<=s1.n;l++)if(a1[l]>0.06*N){huge[l]=1;any=true;}
+    var out=L1;
+    if(any){var L3=segR(dark,3).L,map=new Map(),nx=s1.n+1;out=new Int32Array(L1);
+      for(p=0;p<N;p++){l=L1[p];if(!huge[l])continue;var k=L3[p];if(!k){out[p]=0;continue;}var key=l*4194304+k,v=map.get(key);if(!v){v=nx++;map.set(key,v);}out[p]=v;}
+      grow(out,function(r,from){return huge[L1[r]]&&L1[r]===L1[from]&&!dark[r];});}
+    /* сжать номера */
+    var re=new Map(),n=0;lab=new Int32Array(N);area=[0];
+    for(p=0;p<N;p++){l=out[p];if(!l)continue;var m=re.get(l);if(!m){m=++n;re.set(l,m);area.push(0);}lab[p]=m;area[m]++;}
+    start=new Int32Array(n+2);for(p=0;p<N;p++)start[lab[p]+1]++;for(l=1;l<=n+1;l++)start[l]+=start[l-1];
+    var pos=start.slice(0,n+1);list=new Int32Array(N);for(p=0;p<N;p++)list[pos[lab[p]]++]=p;
+    /* мелкие точки и крапинки внутри области закрашиваются вместе с ней */
+    hosted={};for(l=1;l<=n;l++){if(area[l]>=80)continue;var px=regionPx(l),hs={},cnt=0,h=0;
+      for(var t=0;t<px.length&&cnt<2;t++){var q=px[t],x=q%W,y=(q-x)/W;
+        for(var dy=-2;dy<=2&&cnt<2;dy++)for(var dx=-2;dx<=2;dx++){var xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var o=lab[yy*W+xx];if(o&&o!==l&&!hs[o]){hs[o]=1;cnt++;h=o;if(cnt>1)break;}}}
+      if(cnt===1&&area[h]>=80)(hosted[h]=hosted[h]||[]).push(l);}}
+  function big(l){return l>0&&area[l]>=BIG;}
+  /* закрасить набор пикселей + мягкую кромку у линий */
+  function fillSet(px,act){var c=parseInt(cur[1].slice(1),16),N=W*H;
+    function set(q){if(col[q]!==c){act.i.push(q);act.o.push(col[q]);col[q]=c;}}
+    for(var k=0;k<px.length;k++){var q=px[k];set(q);var x=q%W;
+      if(x>0&&!lab[q-1]&&lum[q-1]>=70)set(q-1);if(x<W-1&&!lab[q+1]&&lum[q+1]>=70)set(q+1);
+      if(q>=W&&!lab[q-W]&&lum[q-W]>=70)set(q-W);if(q<N-W&&!lab[q+W]&&lum[q+W]>=70)set(q+W);}}
+  function regionPx(l){return list.subarray(start[l],start[l+1]);}
+  function fillRegion(l,act){fillSet(regionPx(l),act);var hs=hosted[l];if(hs)for(var k=0;k<hs.length;k++){var px=regionPx(hs[k]),white=true;for(var t=0;t<px.length;t++)if(col[px[t]]!==0xFFFFFF){white=false;break;}if(white)fillSet(px,act);}}
+  /* фигура внутри большой области (лев на щите): линии и мелкие кусочки, окружённые большой областью */
+  function blob(p){var N=W*H,seen=new Uint8Array(N),st=[p],out=[],bigs={},nb=0;seen[p]=1;
+    while(st.length){var q=st.pop();out.push(q);if(out.length>BLOB)return null;var x=q%W,ns=[x>0?q-1:-1,x<W-1?q+1:-1,q>=W?q-W:-1,q<N-W?q+W:-1];
+      for(var k=0;k<4;k++){var r=ns[k];if(r<0||seen[r])continue;seen[r]=1;if(big(lab[r])){if(!bigs[lab[r]]){bigs[lab[r]]=1;nb++;if(nb>1)return null;}continue;}st.push(r);}}
+    return nb===1?out:null;}
+  function nearest(p,R){var x0=p%W,y0=(p-x0)/W,best=0,bd=1e9;
+    for(var dy=-R;dy<=R;dy++)for(var dx=-R;dx<=R;dx++){var x=x0+dx,y=y0+dy;if(x<0||y<0||x>=W||y>=H)continue;var l=lab[y*W+x],dd=dx*dx+dy*dy;if(l&&dd<bd){bd=dd;best=l;}}
+    return best;}
+  function tapAt(p){var act={i:[],o:[]},l=lab[p];
+    if(big(l))fillRegion(l,act);
+    else{var b=blob(p);
+      if(b&&b.length>40)fillSet(b,act);
+      else{if(!l)l=nearest(p,8);if(l)fillRegion(l,act);}}
+    commit(act);}
+  function commit(act){if(act.i.length){undo.push(act);if(undo.length>40)undo.shift();paint();tick();}}
+  function paint(){var d=img.data;for(var p=0,q=0;p<col.length;p++,q+=4){var c=col[p],l=lum[p];d[q]=(c>>16&255)*l/255;d[q+1]=(c>>8&255)*l/255;d[q+2]=(c&255)*l/255;d[q+3]=255;}ctx.putImageData(img,0,0);}
+  function bindPen(){var down=null,drag=null;
+    function pt(e){var r=cvs.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);
+      return {x:Math.max(0,Math.min(W-1,x)),y:Math.max(0,Math.min(H-1,y)),cx:e.clientX,cy:e.clientY};}
+    cvs.addEventListener("pointerdown",function(e){e.preventDefault();down=pt(e);drag=null;try{cvs.setPointerCapture(e.pointerId);}catch(_){}});
+    cvs.addEventListener("pointermove",function(e){if(!down)return;var p=pt(e);
+      if(!drag){if(Math.abs(p.cx-down.cx)+Math.abs(p.cy-down.cy)<10)return;drag={act:{i:[],o:[]},done:{},sl:lab[down.y*W+down.x],last:down};}
+      var a=drag.last,steps=Math.max(1,Math.ceil(Math.max(Math.abs(p.x-a.x),Math.abs(p.y-a.y))/2)),ch=false;
+      for(var s=1;s<=steps;s++){var x=Math.round(a.x+(p.x-a.x)*s/steps),y=Math.round(a.y+(p.y-a.y)*s/steps),l=lab[y*W+x];
+        if(l&&!drag.done[l]&&(area[l]<DRAG||l===drag.sl)){drag.done[l]=1;fillRegion(l,drag.act);ch=true;}}
+      drag.last=p;if(ch)paint();});
+    function up(e){if(!down)return;if(drag){if(drag.act.i.length){undo.push(drag.act);if(undo.length>40)undo.shift();tick();}}else tapAt(down.y*W+down.x);down=null;drag=null;}
+    cvs.addEventListener("pointerup",up);cvs.addEventListener("pointercancel",function(){down=null;drag=null;});}
+  function cText(t){return wordsOf(t).map(function(w){var c=colorWord(w);return c?'<span class="cw" data-c="'+c+'" style="border-color:'+clrHex(c)+'">'+esc(w)+'</span>':esc(w);}).join(" ");}
+  function bindCW(el){[].forEach.call(el.querySelectorAll(".cw"),function(s){s.addEventListener("click",function(){for(var i=0;i<CLR.length;i++)if(CLR[i][0]===s.dataset.c)setC(CLR[i]);});});}
+  function sShow(){$("clSN").textContent="Предложение "+(si+1)+" из "+sent.length;var s=$("clS");s.innerHTML=cText(sent[si]);bindCW(s);s.style.fontSize="50px";for(var f=50;f>22&&s.scrollHeight>s.clientHeight;f--)s.style.fontSize=f+"px";}
+  window.__c={tap:function(x,y){tapAt(y*W+x);},stats:function(){var c=0;for(var p=0;p<col.length;p++)if(col[p]!==0xFFFFFF)c++;return {W:W,H:H,colored:c,regions:area.length-1};},
+    colorAt:function(x,y){return col[y*W+x].toString(16);},label:function(x,y){var l=lab[y*W+x];return [l,area[l]];}};
+  load();}
+
 EX=C.ids.map(function(id,j){var e=EXALL[id];e.j=j;e.k=ROLE[id][0];return e;});
 var TIPS={};
 var STEPS={1:"Скороговорки, глаза, слоги, слова и короткие тексты. Начинай с этого тренажёра.",2:"Дыхание, поле зрения, поиск слов, пословицы и предложения.",3:"Гимнастика для глаз и таблицы Шульте, внимание к буквам, чтение справа налево, поиск слов, чтение с пропусками букв, чтение за подсветкой, тексты с вопросами и раскраска."};
