@@ -312,6 +312,8 @@ p{margin:0}
 
 #clMode{gap:6px}#clMode .opt{height:42px;font-size:17px;flex:1 1 40%;padding:0 6px}#clPal .sw{height:42px}
 
+.rsc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.rsc::-webkit-scrollbar{display:none}.rbox{position:relative!important;padding-bottom:560px}.rbox .rvl{display:block;white-space:nowrap;text-align:center}.ruler{position:absolute;left:-8px;right:-8px;background:rgba(255,225,74,.30);border-top:3px solid #F2C200;border-bottom:3px solid #F2C200;border-radius:10px;pointer-events:none;box-sizing:border-box}#cpRise,#rvRise{height:46px;font-size:18px;margin:2px 0;flex:none}
+
 .paper.plain{background-image:none!important}
 .paper.plain::after{display:none}
 .k4 .num{background:#4FA3FF;color:#fff;box-shadow:0 5px 0 #1F6FD0}
@@ -1961,12 +1963,103 @@ function exCap(){var list=C.cap15,ti=(SV.cpT||0)%list.length,sec=SV.cpS!=null?SV
 function instrMatch(it,n){if(it.b)return n[0]===it.b;if(it.e)return n.slice(-1)===it.e;if(it.h)return n.indexOf(it.h)>=0;return it.m.split(" ").indexOf(n)>=0;}
 function scramble(w){var a;for(var k=0;k<30;k++){a=shuffle(w.split("")).join("");if(a!==w&&a.slice(0,2)!==w.slice(0,2))return a;}return a;}
 
+
+/* ================= ТЕКСТ ПОДНИМАЕТСЯ (как в «Технике чтения») ================= */
+/* box — блок с текстом внутри прокрутки sc; unit — элементы-строки или слова; сколько слов в каждом */
+function Riser(sc,box,items,wordsOf1){var R={raf:0,run:false,acc:0,t0:0,wpm:30,sy:0,lines:[],total:0,onEnd:null,ended:false,anchor:0.3,discrete:false};
+  function measure(){var map={},arr=[];items.forEach(function(el){var top=el.offsetTop,key=Math.round(top/4);
+      var lt=top-Math.max(0,(R.L-el.offsetHeight)/2);if(!map[key]){map[key]={y:lt,n:0};arr.push(map[key]);}map[key].n+=wordsOf1(el);});
+    arr.sort(function(a,b){return a.y-b.y;});var c=0;arr.forEach(function(l){l.c=c;c+=l.n;});R.lines=arr;R.total=c;}
+  function yAt(vp){var A=R.lines;if(!A.length)return 0;for(var i=A.length-1;i>=0;i--)if(vp>=A[i].c){var l=A[i],nx=A[i+1],f=l.n?Math.min(1,(vp-l.c)/l.n):1;if(R.discrete)return l.y;return nx?l.y+(nx.y-l.y)*f:l.y;}return A[0].y;}
+  function el(){return R.acc+(R.run?Date.now()-R.t0:0);}
+  function step(){R.raf=0;if(!sc.isConnected)return;var vp=R.wpm*el()/60000,target=yAt(vp)-sc.clientHeight*R.anchor,max=sc.scrollHeight-sc.clientHeight;
+    target=Math.max(0,Math.min(max,target));if(Math.abs(sc.scrollTop-R.sy)>4)R.sy=sc.scrollTop;R.sy+=(target-R.sy)*0.06;sc.scrollTop=R.sy;
+    if(vp>=R.total&&!R.ended){R.ended=true;if(R.onEnd)setTimeout(function(){if(R.run&&sc.isConnected)R.onEnd();},1500);}
+    if(R.run)R.raf=requestAnimationFrame(step);}
+  R.setL=function(L){R.L=L;measure();};
+  R.start=function(){if(R.run)return;R.run=true;R.t0=Date.now();if(!R.raf)R.raf=requestAnimationFrame(step);};
+  R.pause=function(){if(!R.run)return;R.acc+=Date.now()-R.t0;R.run=false;cancelAnimationFrame(R.raf);R.raf=0;};
+  R.reset=function(){R.pause();R.acc=0;R.ended=false;R.sy=0;sc.scrollTop=0;};
+  R.setWpm=function(w){var e=el(),vp=R.wpm*e/60000;R.wpm=w;R.acc=vp*60000/w;if(R.run)R.t0=Date.now();if(vp<R.total)R.ended=false;};
+  return R;}
+/* линейка тетради внутри прокручиваемого блока */
+function boxLines(box,L){var m=document.createElement("i");m.style.cssText="display:inline-block;width:0;height:0;vertical-align:baseline";
+  box.insertBefore(m,box.firstChild);
+  var base=m.offsetTop;m.remove();box.style.backgroundImage="linear-gradient(transparent "+(L-2)+"px,var(--line) "+(L-2)+"px,var(--line) "+L+"px)";
+  box.style.backgroundSize="100% "+L+"px";box.style.backgroundPosition="0 "+((((base+1-L)%L)+L)%L)+"px";}
+function riseHTML(id,inner,fs,L,padTop){return '<div class="rsc" id="'+id+'S"><div class="rt rbox" id="'+id+'B" style="font-size:'+fs+'px;line-height:'+L+'px;font-weight:700;padding-top:'+padTop+'px">'+inner+'</div></div>';}
+function tempoHTML(id,w){return '<div class="pick spd"><button class="ar" id="'+id+'M" aria-label="Медленнее">−</button><span><b id="'+id+'W">'+w+'</b><small>слов в минуту</small></span><button class="ar" id="'+id+'Pl" aria-label="Быстрее">+</button></div>';}
+
+/* ================= БЕРЁМ В ПЛЕН: крупный текст, поднимается ================= */
+function exCap(){var list=C.cap15,ti=(SV.cpT||0)%list.length,wpm=SV.cpW||30,rise=SV.cpR!==false,phase=0,t0=0,acc=0,cnt=0,res=[],rz=null,FS=62,LH=Math.round(62*1.5);
+  P.innerHTML='<p class="task">«Возьми в плен» все нужные буквы: нажимай на них, пока текст поднимается!</p>'+pickNav("cp","")+'<div class="qbig" id="cpL" style="text-align:center;font-size:30px"></div>'+
+   tempoHTML("cp",wpm)+'<button class="opt" id="cpRise" style="width:100%"></button>'+
+   '<div class="row2"><button class="bigbtn g" id="cpGo">▶ Старт</button><button class="bigbtn y" id="cpOk" disabled>✔ Готово</button></div>'+
+   '<div class="timer" id="cpT">0,0 с</div><div class="cnt"><span>Поймано</span><b id="cpC">0</b></div><p id="fb" class="n"></p>';
+  bindNav("cp",list.length,function(){return ti;},function(v){ti=v;SV.cpT=ti;save();ready();});
+  function setW(v){wpm=Math.max(10,Math.min(100,v));SV.cpW=wpm;save();$("cpW").textContent=wpm;if(rz)rz.setWpm(wpm);}
+  $("cpM").addEventListener("click",function(){setW(wpm-5);});$("cpPl").addEventListener("click",function(){setW(wpm+5);});
+  function riseBtn(){var b=$("cpRise");b.textContent=rise?"⬆ Текст поднимается: да":"⏸ Текст стоит на месте";b.classList.toggle("on",rise);}
+  $("cpRise").addEventListener("click",function(){rise=!rise;SV.cpR=rise;save();riseBtn();if(rz&&phase===1){if(rise)rz.start();else rz.pause();}});riseBtn();
+  $("cpGo").addEventListener("click",start);$("cpOk").addEventListener("click",stop);
+  function L(){return list[ti][2];}
+  function ready(){clearT();if(rz)rz.pause();rz=null;phase=0;cnt=0;$("cpC").textContent="0";$("cpN").textContent="Задание "+(ti+1)+" из 15";$("cpL").innerHTML="Ловим букву <b style='color:var(--red);font-size:44px'>"+L()+"</b>";
+    $("cpGo").disabled=false;$("cpGo").textContent="▶ Старт";$("cpOk").disabled=true;$("cpT").textContent="0,0 с";paperReset();prog(ti,list.length,res,res.filter(Boolean).length);
+    X.innerHTML='<div class="hidecard"><i>🔎</i>«'+esc(list[ti][0])+'»<br>Ловим букву «'+L()+'». Нажми «Старт»!</div>';fb("Приготовься ловить букву «"+L()+"» — большую и маленькую.","n");}
+  function start(){autoCancel();phase=1;cnt=0;$("cpC").textContent="0";$("cpGo").disabled=true;$("cpOk").disabled=false;paperReset();
+    X.innerHTML=riseHTML("cp",'<span class="ttl">'+esc(list[ti][0])+'</span>'+letterHTML(list[ti][1]),FS,LH,24);
+    var box=$("cpB");boxLines(box,LH);AREA.style.backgroundImage="none";
+    [].forEach.call(box.querySelectorAll(".lt"),function(s){s.addEventListener("click",function(){tap(s);});});
+    rz=Riser($("cpS"),box,[].slice.call(box.querySelectorAll(".lw")),function(){return 1;});rz.setL(LH);rz.wpm=wpm;rz.onEnd=function(){toast("Текст закончился!");stop();};
+    if(rise)rz.start();t0=Date.now();every(function(){$("cpT").textContent=fmtS(Date.now()-t0);},200);
+    fb("Лови букву «"+L()+"»!"+(rise?" Текст поднимается — успевай!":" Текст можно листать пальцем или пером."),"n");}
+  function tap(s){if(phase!==1||s.classList.contains("cap"))return;
+    if(s.textContent.toUpperCase()===L()){s.classList.add("cap");cnt++;$("cpC").textContent=cnt;tick();}else{shake(s);bad();}}
+  function stop(){if(phase!==1)return;clearT();if(rz)rz.pause();phase=2;$("cpOk").disabled=true;$("cpGo").disabled=false;$("cpGo").textContent="↺ Ещё раз";
+    var all=[].filter.call(X.querySelectorAll(".lt"),function(s){return s.textContent.toUpperCase()===L();}),missed=all.filter(function(s){return !s.classList.contains("cap");});
+    missed.forEach(function(s){s.classList.add("miss");});res[ti]=!missed.length;prog(ti,list.length,res,res.filter(Boolean).length);
+    if(!missed.length){win();confetti();fb("Все буквы «"+L()+"» в плену: <b>"+all.length+"</b>! "+(ti+1<list.length?"Сейчас откроется следующее задание…":"Все 15 заданий выполнены!"),"");if(ti+1<list.length)autoRun(function(){ti++;SV.cpT=ti;save();ready();},2500);}
+    else{var sc=$("cpS"),m=missed[0];if(sc&&m)sc.scrollTo({top:Math.max(0,m.offsetTop-sc.clientHeight*0.3),behavior:"smooth"});
+      fb("Поймано <b>"+cnt+"</b> из <b>"+all.length+"</b>. Жёлтым показаны буквы, которые убежали — текст можно листать. Попробуй ещё раз, помедленнее (−), или иди дальше ▶","n");}}
+  ready();}
+
+/* ================= СПРАВА НАЛЕВО: строчки на линейке, текст поднимается ================= */
+function exRev(){var ti=(SV.rvT||0)%C.rev.length,shown=false,lines=[],wpm=SV.rvW||20,rise=SV.rvR!==false,run=false,t0=0,rz=null,FS=56,LH=Math.round(56*1.55);
+  P.innerHTML='<p class="task">Каждую строчку читай справа налево — начинай с правого края! Читай строчку в жёлтой линейке.</p>'+pickNav("rv","")+
+   tempoHTML("rv",wpm)+'<button class="opt" id="rvRise" style="width:100%"></button>'+
+   '<button class="bigbtn y" id="rvShow">👁 Проверить себя</button><div class="timer" id="rvT">0,0 с</div><button class="bigbtn g" id="rvGo">▶ Старт</button><p id="fb" class="n"></p>';
+  bindNav("rv",C.rev.length,function(){return ti;},function(v){ti=v;SV.rvT=ti;save();show();});
+  function setW(v){wpm=Math.max(10,Math.min(100,v));SV.rvW=wpm;save();$("rvW").textContent=wpm;if(rz)rz.setWpm(wpm);}
+  $("rvM").addEventListener("click",function(){setW(wpm-5);});$("rvPl").addEventListener("click",function(){setW(wpm+5);});
+  function riseBtn(){var b=$("rvRise");b.textContent=rise?"⬆ Текст поднимается: да":"⏸ Текст стоит на месте";b.classList.toggle("on",rise);}
+  $("rvRise").addEventListener("click",function(){rise=!rise;SV.rvR=rise;save();riseBtn();if(rz&&run){if(rise)rz.start();else rz.pause();}});riseBtn();
+  $("rvShow").addEventListener("click",function(){shown=!shown;stopRun(false);draw();});
+  $("rvGo").addEventListener("click",function(){if(!run)go();else finish1();});
+  function go(){if(shown){shown=false;draw();}run=true;t0=Date.now();$("rvGo").textContent="✔ Прочитал(а)!";if(rz){rz.reset();rz.wpm=wpm;if(rise)rz.start();}
+    every(function(){$("rvT").textContent=fmtS(Date.now()-t0);},100);fb("Читай справа налево — строчку в жёлтой линейке!","n");}
+  function finish1(){var ms=Date.now()-t0;stopRun(true);good();fb("Текст прочитан за "+fmtS(ms)+". Теперь нажми «Проверить себя» и прочитай обычным способом.","");}
+  function stopRun(keep){clearT();run=false;if(rz)rz.pause();$("rvGo").textContent="▶ Старт";if(!keep)$("rvT").textContent="0,0 с";}
+  function split(fs){var c=document.createElement("canvas").getContext("2d");c.font="700 "+fs+'px "Jost","Segoe UI",Arial,sans-serif';var W=X.clientWidth-40,out=[],cur="";
+    wordsOf(C.rev[ti].t).forEach(function(w){var t=cur?cur+" "+w:w;if(c.measureText(t).width>W&&cur){out.push(cur);cur=w;}else cur=t;});if(cur)out.push(cur);return out;}
+  function show(){stopRun(false);shown=false;$("rvN").textContent="«"+C.rev[ti].n+"»";prog(ti,C.rev.length,[],0);$("pstar").style.display="none";lines=split(FS);draw();
+    fb("Нажми «Старт» — строчки поплывут вверх. Читай каждую справа налево.","n");}
+  function draw(){$("rvShow").textContent=shown?"🔄 Снова наоборот":"👁 Проверить себя";paperReset();
+    var H=X.clientHeight,pad=shown?24:Math.round(H*0.3/LH)*LH;
+    X.innerHTML=riseHTML("rv",'<span class="ttl rvl" style="color:#C2203A">'+esc(C.rev[ti].n)+'</span>'+lines.map(function(l){return '<span class="rvl">'+esc(shown?l:l.split("").reverse().join(""))+'</span>';}).join(""),FS,LH,pad)+
+      (shown?'':'<div class="ruler" style="top:'+pad+'px;height:'+LH+'px"></div>');
+    var box=$("rvB");boxLines(box,LH);AREA.style.backgroundImage="none";
+    var items=[].slice.call(box.querySelectorAll(".rvl"));
+    rz=Riser($("rvS"),box,items,function(el){return el.classList.contains("ttl")?1:wordsOf(el.textContent).length;});rz.setL(LH);rz.wpm=wpm;rz.anchor=pad/H;rz.discrete=true;
+    rz.onEnd=function(){if(run)finish1();};}
+  show();}
+
+
 var METH={
  breath:{g:"Тренирует речевое дыхание. Длинный плавный выдох нужен, чтобы читать фразу целиком, без лишних пауз и «захлёбывания».",h:["Вдох носом, плечи не поднимать.","На выдохе читать считалку вслед за подсветкой, пока хватает воздуха.","Воздух не добирать. Дошёл до цели — переходи к следующей считалке."],t:"15 считалок: цель растёт от 5 до 20. За урок — 2–3 считалки."},
  twist:{g:"Артикуляция и дикция: чёткое произношение звуков и окончаний слов.",h:["Шаг 1 — медленно, вслед за подсветкой.","Шаг 2 — громко, на одном выдохе. Шаг 3 — шёпотом, но чётко.","Шаг 4 — быстро, 3 раза подряд."],t:"15 скороговорок, 2 минуты на каждую. За урок — 2–3 скороговорки."},
  eyes:{g:"Снимает напряжение глаз и тренирует плавное движение взгляда. «Как при чтении» — движение по строке слева направо и быстрый возврат к началу следующей строки.",h:["Сесть ровно, голову не поворачивать.","Следить глазами за пчёлкой.","В конце — поморгать и отдохнуть с закрытыми глазами."],t:"15 упражнений подряд — около 3 минут. Можно выполнять по 5 упражнений за урок."},
  shulte:{g:"Расширяет поле зрения и тренирует внимание: ребёнок учится видеть больше, не двигая глазами.",h:["Смотреть в центр таблицы, на красную точку.","Находить числа по порядку боковым зрением.","Сравнивать время с рекордом."],t:"15 таблиц: 3×3, 4×4, 5×5, буквы по алфавиту и обратный счёт. За урок — 2–3 таблицы."},
- cap:{g:"Корректурная проба: концентрация и устойчивость внимания, точное узнавание буквы в тексте.",h:["Выбрать букву и время.","Нажать «Старт» и ловить нужную букву — большую и маленькую.","После проверки пропущенные буквы подсвечиваются жёлтым."],t:"15 заданий: 5 текстов по 79–88 слов, в каждом ловим 3 разные буквы. Текст крупный, на двух страницах — листать кнопкой ▶. 60 секунд или без времени."},
+ cap:{g:"Корректурная проба: концентрация и устойчивость внимания, точное узнавание буквы в тексте.",h:["Выбрать скорость (слов в минуту) и нажать «Старт».","Текст поднимается — ловить нужную букву, большую и маленькую, пока строчка не ушла.","В конце пропущенные буквы подсвечиваются жёлтым; текст можно пролистать."],t:"15 заданий: 5 текстов по 79–88 слов, в каждом ловим 3 разные буквы. Крупный текст поднимается с заданной скоростью, как в «Технике чтения»; подъём можно выключить."},
  extra:{g:"Внимание к буквенному составу слова: учит читать без пропусков и лишних вставок.",h:["Читать предложение медленно, по слогам.","Найти букву, которая мешает прочитать слово, и нажать на неё.","Прочитать предложение правильно."],t:"2–3 минуты."},
  syl:{g:"Автоматизирует чтение слогов — основу беглого чтения слов.",h:["Читать вслух по строчкам, потом по столбикам.","«1 минута» — сколько слогов успеешь прочитать.","«Указка» задаёт ровный темп."],t:"15 таблиц: от простых слогов к мягким, обратным и стечениям согласных. 1 минута на таблицу."},
  ana:{g:"Анализ и синтез слова: ребёнок держит в памяти буквы и собирает из них образ слова.",h:["Прочитать перепутанные буквы.","Догадаться, какое это слово.","Нажимать на буквы по порядку."],t:"3–4 минуты."},
@@ -1976,7 +2069,7 @@ var METH={
  hunt:{g:"Членение потока букв на слова: узнавание знакомых слов без пробелов.",h:["Читать цепочку слева направо.","Найти слово.","Нажать на его первую и последнюю букву."],t:"2–3 минуты."},
  instr:{g:"Беглый поиск глазами: быстро просматривать список и выбирать нужное.",h:["Прочитать задание.","Найти слово, прочитать его вслух, нажать.","Перейти к следующему заданию."],t:"3 минуты."},
  half:{g:"Целостное восприятие слова: узнавание по верхней или нижней половине букв.",h:["Прочитать пословицу по половинкам букв.","Открыть и проверить себя.","Объяснить смысл пословицы."],t:"2 минуты."},
- rev:{g:"Внимание к каждой букве и отказ от угадывания: прочитать строку «наоборот» механически нельзя.",h:["Каждую строку читать справа налево.","Засечь время.","Проверить себя обычным чтением."],t:"15 текстов от коротких к длинным: от 28 до 54 слов. 2–4 минуты на текст."},
+ rev:{g:"Внимание к каждой букве и отказ от угадывания: прочитать строку «наоборот» механически нельзя.",h:["Нажать «Старт» — строчки поднимаются.","Читать строчку в жёлтой линейке справа налево.","Нажать «Прочитал(а)!», потом «Проверить себя» и прочитать обычным способом."],t:"15 текстов от 28 до 54 слов. Скорость подъёма — от 10 до 100 слов в минуту (сначала 20). 2–4 минуты на текст."},
  noise:{g:"Устойчивость чтения при помехах: внимание удерживается на словах.",h:["Читать вслух, не обращая внимания на значки.","Если трудно — уменьшить помехи.","Ответить на вопросы по тексту."],t:"3–4 минуты."},
  hid:{g:"Чтение по неполным признакам букв: целостное узнавание слова и антиципация.",h:["Читать слово целиком, догадываясь о стёртых кусочках.","Проверить себя кнопкой «Показать буквы».","Ответить на вопросы."],t:"3–4 минуты."},
  tug:{g:"Главное упражнение на темп: ребёнок читает чуть быстрее своей обычной скорости и не возвращается назад.",h:["Читать вслух вслед за подсветкой.","Когда получается, повысить темп на 10 слов в минуту.","«Молния» — короткий рывок быстрее."],t:"15 текстов от 51 до 91 слова, от коротких к длинным. Начальный темп — 35 слов в минуту. 2–3 минуты на текст."},
