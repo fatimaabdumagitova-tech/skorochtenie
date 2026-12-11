@@ -310,6 +310,8 @@ p{margin:0}
 
 .gp{color:transparent;border-bottom:4px solid #6C7BD6;border-radius:2px;margin:0 1px;transition:color .25s}.gp.show{color:#13A35A;border-bottom-color:#9BE3BE}.gw{cursor:pointer}
 
+#clMode{gap:6px}#clMode .opt{height:42px;font-size:17px;flex:1 1 40%;padding:0 6px}#clPal .sw{height:42px}
+
 .paper.plain{background-image:none!important}
 .paper.plain::after{display:none}
 .k4 .num{background:#4FA3FF;color:#fff;box-shadow:0 5px 0 #1F6FD0}
@@ -1653,16 +1655,21 @@ if(STAGE===3){C.rev=REV2;C.tug=TUG2;C.quiz=QZ2;
 
 /* ================= ПРОЧИТАЙ И РАСКРАСЬ: умная заливка ================= */
 function exColor(){var pi=(SV.clP||0)%C.color.length,si=0,sent=[],cur=CLR[0],cvs,ctx,W,H,lum,col,img,undo=[],TH=150,
-  lab,area,start,list,hosted,BIG=1500,BLOB=9000,DRAG=8000;
-  P.innerHTML='<p class="task">Нажми на цвет (или на слово-цвет в тексте), потом на часть рисунка. Мелкие детали можно закрасить, проведя по ним пером.</p>'+pickNav("cl","")+
+  lab,area,start,list,hosted,BIG=1500,BLOB=9000,DRAG=8000,mode=SV.clM||"fill",RAD={s:4,m:8,l:14};
+  P.innerHTML='<p class="task" id="clTask"></p>'+pickNav("cl","")+segHTML("clMode","m",[["fill","🪣 Заливка"],["s","✏️ Тонко"],["m","🖍 Средне"],["l","🖌 Толсто"]])+
    '<div class="pal" id="clPal">'+CLR.map(function(c,i){var dark=["#1B5E20","#13286B","#7B4A2A","#2A2A2A","#8E3CC8","#1E5BD6","#E53935","#43A047","#C26A2E"].indexOf(c[1])>=0;
      return '<button class="sw" data-i="'+i+'" style="background:'+c[1]+';color:'+(dark?"#fff":"#1B1460")+'">'+c[0]+'</button>';}).join("")+'</div>'+
    '<div class="row2"><button class="bigbtn w" id="clU">↶ Отменить</button><button class="bigbtn w" id="clR">🧽 Очистить</button></div><p id="fb" class="n"></p>';
   bindNav("cl",C.color.length,function(){return pi;},function(v){pi=v;SV.clP=pi;save();load();});
+  bindSeg("clMode","m",mode,function(v){mode=v;SV.clM=v;save();modeText();tick();
+    fb(v==="fill"?"Заливка: нажми на часть рисунка — она закрасится целиком.":"Ручка: нажми и веди пером по детали — краска ложится там, где ведёшь. Линии рисунка не стираются.","n");});
+  function modeText(){$("clTask").textContent=mode==="fill"?"Выбери цвет и нажми на часть рисунка.":"Выбери цвет и веди ручкой по детали.";
+    if(cvs)cvs.style.cursor=mode==="fill"?"pointer":"crosshair";}
+  modeText();
   [].forEach.call(P.querySelectorAll(".sw"),function(b){b.addEventListener("click",function(){setC(CLR[+b.dataset.i]);});});
   $("clU").addEventListener("click",function(){var u=undo.pop();if(!u)return;for(var j=u.i.length-1;j>=0;j--)col[u.i[j]]=u.o[j];paint();tick();});
   $("clR").addEventListener("click",function(){undo=[];col.fill(0xFFFFFF);paint();fb("Рисунок очищен.","n");});
-  function setC(c){cur=c;[].forEach.call(P.querySelectorAll(".sw"),function(b){b.classList.toggle("on",CLR[+b.dataset.i]===c);});fb("Цвет: <b>"+c[0]+"</b>. Нажми на часть рисунка.","n");tick();}
+  function setC(c){cur=c;[].forEach.call(P.querySelectorAll(".sw"),function(b){b.classList.toggle("on",CLR[+b.dataset.i]===c);});fb("Цвет: <b>"+c[0]+"</b>. "+(mode==="fill"?"Нажми на часть рисунка.":"Веди ручкой по детали."),"n");tick();}
   function load(){clearT();undo=[];si=0;var it=C.color[pi];$("clN").textContent="«"+it.n+"»";paperReset();AREA.classList.add("plain");X.style.left="16px";X.style.right="16px";
     sent=sentences(it.t);
     X.innerHTML='<canvas id="clCv" style="touch-action:none"></canvas><div id="clTx" style="left:760px"><div id="clNav"><button class="ar" id="clSP" aria-label="Предыдущее предложение">◀</button><b id="clSN"></b><button class="ar" id="clSX" aria-label="Следующее предложение">▶</button></div>'+
@@ -1672,7 +1679,7 @@ function exColor(){var pi=(SV.clP||0)%C.color.length,si=0,sent=[],cur=CLR[0],cvs
     var im=new Image();im.onload=function(){W=im.naturalWidth;H=im.naturalHeight;cvs=$("clCv");if(!cvs)return;cvs.width=W;cvs.height=H;var cw=Math.round(640*W/H);cvs.style.width=cw+"px";
       $("clTx").style.left=(cw+18)+"px";ctx=cvs.getContext("2d");ctx.drawImage(im,0,0);var d=ctx.getImageData(0,0,W,H).data;lum=new Uint8Array(W*H);for(var p=0;p<W*H;p++)lum[p]=d[p*4];
       col=new Uint32Array(W*H);col.fill(0xFFFFFF);img=ctx.createImageData(W,H);segment();paint();bindPen();};im.src=it.img;
-    sShow();setC(cur);fb("Прочитай первое предложение и раскрась то, о чём в нём говорится.","n");}
+    sShow();setC(cur);fb("Прочитай предложение и раскрась то, о чём в нём говорится. Мелкие детали — проведи по ним пером или возьми ручку.","n");}
   /* разметка рисунка на области: линии с небольшими разрывами «закрываются», большие области (небо, поляна) делятся по крупным контурам */
   function segR(dark,r){var N=W*H,D=new Uint8Array(N),offs=[],x,y,p,k;
     for(var dy=-r;dy<=r;dy++)for(var dx=-r;dx<=r;dx++)if(dx*dx+dy*dy<=r*r+r)offs.push(dx,dy);
@@ -1728,22 +1735,31 @@ function exColor(){var pi=(SV.clP||0)%C.color.length,si=0,sent=[],cur=CLR[0],cvs
     commit(act);}
   function commit(act){if(act.i.length){undo.push(act);if(undo.length>40)undo.shift();paint();tick();}}
   function paint(){var d=img.data;for(var p=0,q=0;p<col.length;p++,q+=4){var c=col[p],l=lum[p];d[q]=(c>>16&255)*l/255;d[q+1]=(c>>8&255)*l/255;d[q+2]=(c&255)*l/255;d[q+3]=255;}ctx.putImageData(img,0,0);}
-  function bindPen(){var down=null,drag=null;
+  function dot(x0,y0,r,act){var c=parseInt(cur[1].slice(1),16),x,y,q;
+    for(var dy=-r;dy<=r;dy++){y=y0+dy;if(y<0||y>=H)continue;for(var dx=-r;dx<=r;dx++){x=x0+dx;if(x<0||x>=W||dx*dx+dy*dy>r*r+r)continue;q=y*W+x;if(col[q]!==c){act.i.push(q);act.o.push(col[q]);col[q]=c;}}}}
+  function paintRect(x0,y0,x1,y1){x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(W-1,x1);y1=Math.min(H-1,y1);if(x1<x0||y1<y0)return;var d=img.data;
+    for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){var p=y*W+x,q=p*4,c=col[p],l=lum[p];d[q]=(c>>16&255)*l/255;d[q+1]=(c>>8&255)*l/255;d[q+2]=(c&255)*l/255;d[q+3]=255;}
+    ctx.putImageData(img,0,0,x0,y0,x1-x0+1,y1-y0+1);}
+  function bindPen(){var down=null,drag=null,pen=null;
     function pt(e){var r=cvs.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);
       return {x:Math.max(0,Math.min(W-1,x)),y:Math.max(0,Math.min(H-1,y)),cx:e.clientX,cy:e.clientY};}
-    cvs.addEventListener("pointerdown",function(e){e.preventDefault();down=pt(e);drag=null;try{cvs.setPointerCapture(e.pointerId);}catch(_){}});
+    cvs.addEventListener("pointerdown",function(e){e.preventDefault();down=pt(e);drag=null;try{cvs.setPointerCapture(e.pointerId);}catch(_){}
+      if(mode!=="fill"){var r=RAD[mode]||8;pen={act:{i:[],o:[]},last:down,r:r};dot(down.x,down.y,r,pen.act);paintRect(down.x-r,down.y-r,down.x+r,down.y+r);}});
     cvs.addEventListener("pointermove",function(e){if(!down)return;var p=pt(e);
+      if(pen){var a=pen.last,r=pen.r,steps=Math.max(1,Math.ceil(Math.max(Math.abs(p.x-a.x),Math.abs(p.y-a.y))/Math.max(1,r/2)));
+        for(var s2=1;s2<=steps;s2++)dot(Math.round(a.x+(p.x-a.x)*s2/steps),Math.round(a.y+(p.y-a.y)*s2/steps),r,pen.act);
+        paintRect(Math.min(a.x,p.x)-r,Math.min(a.y,p.y)-r,Math.max(a.x,p.x)+r,Math.max(a.y,p.y)+r);pen.last=p;return;}
       if(!drag){if(Math.abs(p.cx-down.cx)+Math.abs(p.cy-down.cy)<10)return;drag={act:{i:[],o:[]},done:{},sl:lab[down.y*W+down.x],last:down};}
       var a=drag.last,steps=Math.max(1,Math.ceil(Math.max(Math.abs(p.x-a.x),Math.abs(p.y-a.y))/2)),ch=false;
       for(var s=1;s<=steps;s++){var x=Math.round(a.x+(p.x-a.x)*s/steps),y=Math.round(a.y+(p.y-a.y)*s/steps),l=lab[y*W+x];
         if(l&&!drag.done[l]&&(area[l]<DRAG||l===drag.sl)){drag.done[l]=1;fillRegion(l,drag.act);ch=true;}}
       drag.last=p;if(ch)paint();});
-    function up(e){if(!down)return;if(drag){if(drag.act.i.length){undo.push(drag.act);if(undo.length>40)undo.shift();tick();}}else tapAt(down.y*W+down.x);down=null;drag=null;}
-    cvs.addEventListener("pointerup",up);cvs.addEventListener("pointercancel",function(){down=null;drag=null;});}
+    function up(e){if(!down)return;if(pen){if(pen.act.i.length){undo.push(pen.act);if(undo.length>40)undo.shift();tick();}pen=null;down=null;return;}if(drag){if(drag.act.i.length){undo.push(drag.act);if(undo.length>40)undo.shift();tick();}}else tapAt(down.y*W+down.x);down=null;drag=null;}
+    cvs.addEventListener("pointerup",up);cvs.addEventListener("pointercancel",function(){if(pen&&pen.act.i.length){undo.push(pen.act);}pen=null;down=null;drag=null;});modeText();}
   function cText(t){return wordsOf(t).map(function(w){var c=colorWord(w);return c?'<span class="cw" data-c="'+c+'" style="border-color:'+clrHex(c)+'">'+esc(w)+'</span>':esc(w);}).join(" ");}
   function bindCW(el){[].forEach.call(el.querySelectorAll(".cw"),function(s){s.addEventListener("click",function(){for(var i=0;i<CLR.length;i++)if(CLR[i][0]===s.dataset.c)setC(CLR[i]);});});}
   function sShow(){$("clSN").textContent="Предложение "+(si+1)+" из "+sent.length;var s=$("clS");s.innerHTML=cText(sent[si]);bindCW(s);s.style.fontSize="50px";for(var f=50;f>22&&s.scrollHeight>s.clientHeight;f--)s.style.fontSize=f+"px";}
-  window.__c={tap:function(x,y){tapAt(y*W+x);},stats:function(){var c=0;for(var p=0;p<col.length;p++)if(col[p]!==0xFFFFFF)c++;return {W:W,H:H,colored:c,regions:area.length-1};},
+  window.__c={mode:function(){return mode;},tap:function(x,y){tapAt(y*W+x);},stats:function(){var c=0;for(var p=0;p<col.length;p++)if(col[p]!==0xFFFFFF)c++;return {W:W,H:H,colored:c,regions:area.length-1};},
     colorAt:function(x,y){return col[y*W+x].toString(16);},label:function(x,y){var l=lab[y*W+x];return [l,area[l]];}};
   load();}
 
