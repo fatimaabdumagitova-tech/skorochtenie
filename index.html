@@ -324,6 +324,9 @@ p{margin:0}
 #eyL{grid-template-columns:repeat(3,minmax(0,1fr))!important}#eyL .opt{font-size:13px!important;padding:0 3px!important;white-space:normal;line-height:1.05;min-width:0}
 #panel .pal{grid-template-columns:repeat(3,minmax(0,1fr))}#panel .sw{font-size:11.5px;letter-spacing:-.2px;padding:0 2px;min-width:0;overflow-wrap:normal;hyphens:manual}
 
+.pauseBan{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 44px;border-radius:26px;background:rgba(42,31,191,.88);color:#fff;font-family:"Rubik",var(--font);font-weight:900;font-size:64px;box-shadow:0 10px 30px #0004;pointer-events:none;z-index:5}
+#panel #cpGo{font-size:16.5px;padding:6px 4px;white-space:nowrap}
+
 .paper.plain{background-image:none!important}
 .paper.plain::after{display:none}
 .k4 .num{background:#4FA3FF;color:#fff;box-shadow:0 5px 0 #1F6FD0}
@@ -1977,6 +1980,7 @@ function scramble(w){var a;for(var k=0;k<30;k++){a=shuffle(w.split("")).join("")
 
 
 
+
 /* ================= ТЕКСТ ПОДНИМАЕТСЯ (как в «Технике чтения») ================= */
 /* box — блок с текстом внутри прокрутки sc; unit — элементы-строки или слова; сколько слов в каждом */
 function Riser(sc,box,items,wordsOf1){var R={raf:0,run:false,acc:0,t0:0,wpm:30,sy:0,lines:[],total:0,onEnd:null,ended:false,anchor:0.3,discrete:false};
@@ -2016,7 +2020,12 @@ function exCap(){var list=C.cap15,ti=(SV.cpT||0)%list.length,pick=null,KROWS=["�
   $("cpM").addEventListener("click",function(){setW(wpm-5);});$("cpPl").addEventListener("click",function(){setW(wpm+5);});
   function riseBtn(){var b=$("cpRise");b.textContent=rise?"⬆ Текст поднимается: да":"⏸ Текст стоит на месте";b.classList.toggle("on",rise);}
   $("cpRise").addEventListener("click",function(){rise=!rise;SV.cpR=rise;save();riseBtn();if(rz&&phase===1){if(rise)rz.start();else rz.pause();}});riseBtn();
-  $("cpGo").addEventListener("click",start);$("cpOk").addEventListener("click",stop);
+  $("cpGo").addEventListener("click",function(){if(phase===1)pause();else if(phase===3)resume();else start();});$("cpOk").addEventListener("click",stop);
+  function goBtn(t,cls){var g=$("cpGo");g.textContent=t;g.className="bigbtn "+cls;}
+  function tickT(){$("cpT").textContent=fmtS(acc+(phase===1?Date.now()-t0:0));}
+  function ban(on){var b=$("cpBan");if(on&&!b){b=document.createElement("div");b.id="cpBan";b.className="pauseBan";b.innerHTML="⏸ Пауза";X.appendChild(b);}else if(!on&&b)b.remove();}
+  function pause(){if(phase!==1)return;phase=3;acc+=Date.now()-t0;clearT();if(rz)rz.pause();tickT();goBtn("▶ Продолжить","g");ban(true);fb("Пауза — время остановлено. Нажми «Продолжить».","n");}
+  function resume(){if(phase!==3)return;phase=1;t0=Date.now();every(tickT,200);if(rz&&rise)rz.start();goBtn("⏸ Пауза","p");ban(false);fb("Лови «"+L()+"»!","n");}
   function L(){return pick||list[ti][2];}
   function present(){var h={};list[ti][1].replace(/[а-яё]/gi,function(c){h[c.toUpperCase()]=1;return c;});return h;}
   function kbHTML(){var pr=present();return '<div class="kbWrap"><div class="kbT">«'+esc(list[ti][0])+'»</div><div class="kbQ">Какую букву будем ловить? Нажми на клавиатуре.</div><div class="kb">'+
@@ -2026,18 +2035,18 @@ function exCap(){var list=C.cap15,ti=(SV.cpT||0)%list.length,pick=null,KROWS=["�
       [].forEach.call(X.querySelectorAll(".kb .key"),function(x){x.classList.toggle("on",x===b);});$("kbCur").textContent=pick;
       $("cpL").innerHTML="Ловим букву <b style='color:var(--red);font-size:44px'>"+L()+"</b>";tick();fb("Ловим «"+L()+"» — большую и маленькую.","n");});});}
   function ready(){clearT();if(rz)rz.pause();rz=null;phase=0;cnt=0;$("cpC").textContent="0";$("cpN").textContent="Задание "+(ti+1)+" из 15";$("cpL").innerHTML="Ловим букву <b style='color:var(--red);font-size:44px'>"+L()+"</b>";
-    $("cpGo").disabled=false;$("cpGo").textContent="▶ Старт";$("cpOk").disabled=true;$("cpT").textContent="0,0 с";paperReset();prog(ti,list.length,res,res.filter(Boolean).length);
+    $("cpGo").disabled=false;goBtn("▶ Старт","g");$("cpOk").disabled=true;$("cpT").textContent="0,0 с";paperReset();prog(ti,list.length,res,res.filter(Boolean).length);
     X.innerHTML=kbHTML();bindKb();$("cpKb").disabled=false;fb("Ловим «"+L()+"». Можно выбрать любую букву.","n");}
-  function start(){autoCancel();phase=1;cnt=0;$("cpC").textContent="0";$("cpGo").disabled=true;$("cpOk").disabled=false;$("cpKb").disabled=true;paperReset();
+  function start(){autoCancel();phase=1;cnt=0;acc=0;$("cpC").textContent="0";$("cpGo").disabled=false;goBtn("⏸ Пауза","p");$("cpOk").disabled=false;$("cpKb").disabled=true;paperReset();
     X.innerHTML=riseHTML("cp",'<span class="ttl">'+esc(list[ti][0])+'</span>'+letterHTML(list[ti][1]),FS,LH,24);
     var box=$("cpB");boxLines(box,LH);AREA.style.backgroundImage="none";
     [].forEach.call(box.querySelectorAll(".lt"),function(s){s.addEventListener("click",function(){tap(s);});});
     rz=Riser($("cpS"),box,[].slice.call(box.querySelectorAll(".lw")),function(){return 1;});rz.setL(LH);rz.wpm=wpm;rz.onEnd=function(){toast("Текст закончился!");stop();};
-    if(rise)rz.start();t0=Date.now();every(function(){$("cpT").textContent=fmtS(Date.now()-t0);},200);
+    if(rise)rz.start();t0=Date.now();every(tickT,200);
     fb("Лови «"+L()+"»!"+(rise?" Успевай!":" Листай текст пальцем."),"n");}
   function tap(s){if(phase!==1||s.classList.contains("cap"))return;
     if(s.textContent.toUpperCase()===L()){s.classList.add("cap");cnt++;$("cpC").textContent=cnt;tick();}else{shake(s);bad();}}
-  function stop(){if(phase!==1)return;clearT();if(rz)rz.pause();phase=2;$("cpOk").disabled=true;$("cpGo").disabled=false;$("cpKb").disabled=false;$("cpGo").textContent="↺ Ещё раз";
+  function stop(){if(phase!==1&&phase!==3)return;if(phase===1)acc+=Date.now()-t0;clearT();if(rz)rz.pause();phase=2;ban(false);tickT();$("cpOk").disabled=true;$("cpGo").disabled=false;$("cpKb").disabled=false;goBtn("↺ Ещё раз","g");
     var all=[].filter.call(X.querySelectorAll(".lt"),function(s){return s.textContent.toUpperCase()===L();}),missed=all.filter(function(s){return !s.classList.contains("cap");});
     missed.forEach(function(s){s.classList.add("miss");});res[ti]=!missed.length;prog(ti,list.length,res,res.filter(Boolean).length);
     if(!missed.length){win();confetti();fb("Все буквы «"+L()+"» в плену: <b>"+all.length+"</b>! "+(ti+1<list.length?"Сейчас откроется следующее задание…":"Все 15 заданий выполнены!"),"");if(ti+1<list.length)autoRun(function(){ti++;SV.cpT=ti;pick=null;save();ready();},2500);}
